@@ -883,6 +883,21 @@
       v.addEventListener("pause", marca);
       v.addEventListener("waiting", function () { esperando(true); });
       v.addEventListener("playing", function () { esperando(false); });
+      // Internet lenta: às vezes o navegador fica esperando mesmo com o próximo trecho já baixado.
+      // Pular para o mesmo ponto faz o vídeo seguir.
+      var preso;
+      function baixado() { // segundos prontos depois do ponto atual
+        for (var b = v.buffered, t = v.currentTime, i = 0; i < b.length; i++) if (b.start(i) <= t && t < b.end(i)) return b.end(i) - t;
+        return 0;
+      }
+      v.addEventListener("waiting", function confere() {
+        clearTimeout(preso);
+        preso = setTimeout(function () {
+          if (v.paused || v.error || v.readyState > 2) return;
+          if (!v.seeking && (v.networkState === v.NETWORK_IDLE || baixado() > 2)) v.currentTime = v.currentTime;
+          confere();
+        }, 1000);
+      });
       b.addEventListener("click", function () { parado = !v.paused; if (parado) v.pause(); else toca(); });
       if (!("IntersectionObserver" in window)) return;
       new IntersectionObserver(function (e) {

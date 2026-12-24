@@ -627,6 +627,21 @@
       filme.focus({ preventScroll: true });
       tocaFilme();
     });
+    // Internet lenta: às vezes o navegador fica esperando mesmo com o próximo trecho já baixado.
+    // Pular para o mesmo ponto faz o vídeo seguir.
+    var preso;
+    function baixado() { // segundos prontos depois do ponto atual
+      for (var b = filme.buffered, t = filme.currentTime, i = 0; i < b.length; i++) if (b.start(i) <= t && t < b.end(i)) return b.end(i) - t;
+      return 0;
+    }
+    filme.addEventListener("waiting", function confere() {
+      clearTimeout(preso);
+      preso = setTimeout(function () {
+        if (filme.paused || filme.error || filme.readyState > 2) return;
+        if (!filme.seeking && (filme.networkState === filme.NETWORK_IDLE || baixado() > 2)) filme.currentTime = filme.currentTime;
+        confere();
+      }, 1000);
+    });
 
     function aplicaIdioma(l) {
       root.dataset.lang = l;
